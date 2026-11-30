@@ -39,8 +39,15 @@ class InferenceService:
     No external LLM key required - this is the offline core.
     """
 
-    def __init__(self, model_name: str = "Qwen/Qwen3-0.6B"):
+    def __init__(
+        self,
+        model_name: str = "Qwen/Qwen3-0.6B",
+        model_dtype: str = "bfloat16",
+        tensor_parallel_size: int = 1,
+    ):
         self.model_name = model_name
+        self.model_dtype = model_dtype
+        self.tensor_parallel_size = tensor_parallel_size
         self._loaded = False
 
     def load(self) -> None:
@@ -134,8 +141,8 @@ class InferenceService:
         return {
             "model_name": self.model_name,
             "loaded": self._loaded,
-            "dtype": "bfloat16",
-            "tensor_parallel_size": 1,
+            "dtype": self.model_dtype,
+            "tensor_parallel_size": self.tensor_parallel_size,
         }
 
 
@@ -147,7 +154,11 @@ def get_inference_service() -> InferenceService:
     global _inference_service
     if _inference_service is None:
         from app.core.config import settings
-        _inference_service = InferenceService(settings.model_name)
+        _inference_service = InferenceService(
+            settings.model_name,
+            model_dtype=settings.model_dtype,
+            tensor_parallel_size=settings.tensor_parallel_size,
+        )
     return _inference_service
 
 
