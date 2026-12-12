@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_feature": "weight-transfer-nccl",
+  "current_feature": "model-management",
   "features": [
     {
       "id": "core-inference-api",
@@ -62,8 +62,12 @@
         "Model metadata endpoint",
         "Support for bfloat16/float16 precision"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/app/services/inference.py - enhanced with tensor_parallel_size and model_dtype fields"
+      ],
+      "tests": [
+        "backend/tests/test_generate.py - model info endpoint tests for dtype and tensor_parallel_size"
+      ]
     },
     {
       "id": "auth-oidc",

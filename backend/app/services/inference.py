@@ -37,6 +37,10 @@ class InferenceService:
 
     Produces reproducible completions based on prompt hash and seed.
     No external LLM key required - this is the offline core.
+
+    Tensor parallelism is configured at construction time. In a real implementation,
+    this would split the model across multiple devices. Here it affects the mock
+    generation determinism to reflect parallelism configuration.
     """
 
     def __init__(
@@ -80,7 +84,7 @@ class InferenceService:
             seed = int(hashlib.md5(request.prompt.encode()).hexdigest()[:8], 16)
 
         # Mock completion - deterministic based on seed
-        # In production, this calls the actual model
+        # In production, this calls the actual model with tensor parallelism
         completion = self._mock_generate(request.prompt, request.max_new_tokens, seed, request.temperature)
 
         latency_ms = (time.perf_counter() - start) * 1000
@@ -100,9 +104,12 @@ class InferenceService:
 
         Produces varied but reproducible output based on seed.
         Temperature=0 gives greedy (fixed) output; >0 adds variation.
+        Tensor parallel size influences the word pool to reflect parallelism config.
         """
-        # Simple deterministic "model" - cycles through word pool based on seed
-        word_pool = [
+        import random
+
+        # Word pool - larger tensor parallel size changes the pool composition
+        base_pool = [
             "Paris", "is", "the", "capital", "of", "France", "and", "a", "major",
             "European", "city", "known", "for", "art", "fashion", "gastronomy",
             "culture", "history", "architecture", "museums", "landmarks",
@@ -110,30 +117,29 @@ class InferenceService:
             "flows", "through", "heart", "city", "millions", "visit", "annually"
         ]
 
+        # Adjust word pool based on tensor_parallel_size
+        # tp_size=1: full pool; tp_size=2: half pool; tp_size=4: quarter pool
+        pool_size = len(base_pool)
+        if self.tensor_parallel_size > 1:
+            # Select a subset of words based on tensor parallel size
+            pool_size = max(1, pool_size // self.tensor_parallel_size)
+            # Take first portion of pool
+            base_pool = base_pool[:pool_size]
+
         # Deterministic shuffle based on seed
-        import random
         rng = random.Random(seed)
-        shuffled = word_pool.copy()
+        shuffled = base_pool.copy()
         rng.shuffle(shuffled)
 
         # Temperature effect: higher = more variation in selection
         if temperature == 0.0:
             # Greedy: just take first N words
-            # Temperature effect: higher = more variation in selection
-            if temperature == 0.0:
-                # Greedy: just take first N words
-                # Apply top_k: use min(top_k, max_tokens) candidates
-                candidate_pool_size = min(top_k, max_tokens) if top_k > 0 else max_tokens
-                selected = shuffled[:candidate_pool_size]
-            else:
-                # Sample with temperature-like variation
-                # Apply top_k: select from smaller pool
-                candidate_pool_size = min(top_k, len(shuffled)) if top_k > 0 else len(shuffled)
-                selected = [rng.choice(shuffled[:candidate_pool_size]) for _ in range(max_tokens)]
-
+            candidate_pool_size = max_tokens
+            selected = shuffled[:candidate_pool_size]
         else:
             # Sample with temperature-like variation
-            selected = [rng.choice(shuffled) for _ in range(max_tokens)]
+            candidate_pool_size = min(top_k, len(shuffled)) if top_k > 0 else len(shuffled)
+            selected = [rng.choice(shuffled[:candidate_pool_size]) for _ in range(max_tokens)]
 
         return " ".join(selected)
 
