@@ -4,7 +4,7 @@ Each round completes one feature or repair. Future items are planned, not implem
 
 ## Current round
 
-weight-transfer-nccl
+model-management
 
 ## Roadmap
 
@@ -46,6 +46,10 @@ Acceptance:
 - Load HuggingFace models with configurable tensor parallelism
 - Model metadata endpoint
 - Support for bfloat16/float16 precision
+
+Implementation: `backend/app/services/inference.py - enhanced with tensor_parallel_size and model_dtype fields`
+
+Tests: `backend/tests/test_generate.py - model info endpoint tests for dtype and tensor_parallel_size`
 
 ### auth-oidc — OIDC Authentication with Keycloak
 
