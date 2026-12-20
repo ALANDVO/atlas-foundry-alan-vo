@@ -49,6 +49,12 @@ class InferenceService:
         model_dtype: str = "bfloat16",
         tensor_parallel_size: int = 1,
     ):
+        valid_dtypes = ["bfloat16", "float16", "float32"]
+        if model_dtype not in valid_dtypes:
+            raise ValueError(
+                f"Unsupported model_dtype: {model_dtype}. "
+                f"Supported values: {valid_dtypes}"
+            )
         self.model_name = model_name
         self.model_dtype = model_dtype
         self.tensor_parallel_size = tensor_parallel_size
