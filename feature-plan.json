@@ -56,7 +56,7 @@
     {
       "id": "model-management",
       "title": "Model Loading and Management",
-      "status": "in_progress",
+      "status": "done",
       "acceptance": [
         "Load HuggingFace models with configurable tensor parallelism",
         "Model metadata endpoint",
