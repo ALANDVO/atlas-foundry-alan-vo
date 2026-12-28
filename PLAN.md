@@ -40,7 +40,7 @@ Tests: `backend/tests/test_weight_transfer.py`
 
 ### model-management — Model Loading and Management
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Load HuggingFace models with configurable tensor parallelism

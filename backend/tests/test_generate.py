@@ -218,6 +218,32 @@ class TestModelInfoEndpoint:
         assert "dtype" in data
         assert "tensor_parallel_size" in data
 
+    def test_model_dtype_validation(self):
+        """Invalid model_dtype raises ValueError; valid dtypes are accepted."""
+        from app.services.inference import InferenceService
+
+        # Valid dtypes should work
+        for dtype in ["bfloat16", "float16", "float32"]:
+            service = InferenceService(model_dtype=dtype)
+            info = service.get_model_info()
+            assert info["dtype"] == dtype
+
+        # Invalid dtype should raise ValueError
+        try:
+            InferenceService(model_dtype="float64")
+            assert False, "Should have raised ValueError"
+        except ValueError as e:
+            assert "Unsupported model_dtype" in str(e)
+
+    def test_tensor_parallel_size_in_model_info(self):
+        """tensor_parallel_size is correctly exposed in model info."""
+        from app.services.inference import InferenceService
+
+        for tp_size in [1, 2, 4]:
+            service = InferenceService(tensor_parallel_size=tp_size)
+            info = service.get_model_info()
+            assert info["tensor_parallel_size"] == tp_size
+
 
 class TestRootEndpoint:
     """Tests for GET /."""
